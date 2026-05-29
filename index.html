@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#0f0f0f"/>
+<meta name="description" content="Minha Agenda — tarefas, lembretes e calendário pessoal"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Agenda"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<link rel="icon" href="icons/icon-192.png"/>
+<title>Minha Agenda</title>
+<style>
+:root {
+  --bg: #0f0f0f;
+  --bg2: #1a1a1a;
+  --bg3: #242424;
+  --bg4: #2e2e2e;
+  --txt: #f0f0f0;
+  --txt2: #a0a0a0;
+  --txt3: #606060;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --red: #e24b4a;
+  --red-bg: rgba(226,75,74,0.12);
+  --amber: #e09a30;
+  --amber-bg: rgba(224,154,48,0.12);
+  --blue: #4a9edd;
+  --blue-bg: rgba(74,158,221,0.12);
+  --green: #5ab86c;
+  --green-bg: rgba(90,184,108,0.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;max-width:480px;margin:0 auto}
+
+/* HEADER */
+.header{padding:20px 20px 0;display:flex;align-items:flex-start;justify-content:space-between}
+.header-left h1{font-size:26px;font-weight:700;letter-spacing:-0.5px}
+.header-left .date{font-size:13px;color:var(--txt2);margin-top:2px}
+.icon-btn{background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius-sm);width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);font-size:20px;transition:background .15s;flex-shrink:0}
+.icon-btn:active{background:var(--bg4)}
+
+/* ALERT BANNER */
+.alert-banner{margin:16px 20px 0;background:var(--red-bg);border:0.5px solid rgba(226,75,74,0.3);border-radius:var(--radius);padding:14px 16px;display:none}
+.alert-banner.show{display:block}
+.alert-title{font-size:13px;font-weight:600;color:var(--red);display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.alert-item{font-size:12px;color:rgba(226,75,74,0.9);padding:5px 0;border-top:0.5px solid rgba(226,75,74,0.2);display:flex;align-items:baseline;gap:6px}
+.alert-item:first-of-type{border-top:none;padding-top:0}
+.alert-dismiss{float:right;cursor:pointer;opacity:0.6;font-size:16px;line-height:1;margin-left:8px}
+
+/* TABS */
+.tabs{display:flex;margin:16px 20px 0;background:var(--bg2);border-radius:var(--radius-sm);padding:3px;gap:2px}
+.tab{flex:1;padding:8px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;border-radius:6px;color:var(--txt2);transition:all .15s}
+.tab.active{background:var(--bg4);color:var(--txt)}
+
+/* PANELS */
+.panel{display:none;padding:16px 20px}
+.panel.active{display:block}
+
+/* FILTER CHIPS */
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-ms-overflow-style:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{padding:6px 14px;font-size:12px;font-weight:500;border:0.5px solid var(--border2);border-radius:20px;background:none;cursor:pointer;color:var(--txt2);white-space:nowrap;transition:all .15s}
+.chip.active{background:var(--txt);color:var(--bg);border-color:var(--txt)}
+
+/* ADD BTN */
+.add-btn{width:100%;margin-top:12px;padding:12px;background:var(--bg2);border:0.5px dashed var(--border2);border-radius:var(--radius);color:var(--txt2);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+.add-btn:active{background:var(--bg3)}
+
+/* TASK CARD */
+.task-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px;margin-top:8px;display:flex;gap:12px;align-items:flex-start;transition:opacity .2s}
+.task-card.done{opacity:0.4}
+.task-card.done .task-title{text-decoration:line-through}
+.task-card.overdue{border-color:rgba(226,75,74,0.35);background:rgba(226,75,74,0.06)}
+.task-card.warn{border-color:rgba(224,154,48,0.3)}
+.check{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;margin-top:1px}
+.check.checked{background:var(--green);border-color:var(--green)}
+.check.checked::after{content:'✓';font-size:11px;color:#fff;font-weight:700}
+.task-body{flex:1;min-width:0}
+.task-title{font-size:14px;font-weight:500;margin-bottom:4px}
+.task-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px}
+.badge-urgente{background:var(--red-bg);color:var(--red)}
+.badge-alta{background:var(--amber-bg);color:var(--amber)}
+.badge-media{background:var(--blue-bg);color:var(--blue)}
+.badge-baixa{background:var(--green-bg);color:var(--green)}
+.badge-date{background:var(--bg3);color:var(--txt2)}
+.badge-overdue{background:var(--red-bg);color:var(--red)}
+.task-note{font-size:12px;color:var(--txt2);margin-top:5px;line-height:1.5}
+.task-actions{display:flex;gap:4px;flex-shrink:0}
+.act-btn{background:var(--bg3);border:none;width:28px;height:28px;border-radius:6px;cursor:pointer;color:var(--txt2);font-size:14px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.act-btn:active{background:var(--bg4)}
+.act-btn.del{color:var(--red)}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 20px;color:var(--txt3)}
+.empty-icon{font-size:36px;margin-bottom:8px}
+.empty p{font-size:14px}
+
+/* SECTION LABEL */
+.section-lbl{font-size:11px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:0.8px;margin:20px 0 6px}
+
+/* CALENDAR */
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cal-header h3{font-size:16px;font-weight:600}
+.cal-nav-btn{background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--radius-xs);width:32px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--txt);font-size:16px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day-lbl{text-align:center;font-size:11px;color:var(--txt3);padding:4px 0;font-weight:500}
+.cal-day{min-height:44px;border-radius:var(--radius-xs);display:flex;flex-direction:column;align-items:center;padding:5px 2px 4px;cursor:pointer;border:0.5px solid transparent;transition:all .15s;position:relative}
+.cal-day:active{background:var(--bg4)}
+.cal-day.other-month{opacity:0.25}
+.cal-day.today .cal-num{background:var(--txt);color:var(--bg);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+.cal-day.selected{background:var(--bg3);border-color:var(--border2)}
+.cal-num{font-size:13px;font-weight:500;line-height:1;width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+.cal-dots{display:flex;gap:2px;margin-top:3px;flex-wrap:wrap;justify-content:center}
+.dot{width:5px;height:5px;border-radius:50%}
+.dot-urgente{background:var(--red)}
+.dot-alta{background:var(--amber)}
+.dot-media{background:var(--blue)}
+.dot-baixa{background:var(--green)}
+.day-preview{margin-top:16px}
+.day-preview h4{font-size:13px;color:var(--txt2);margin-bottom:10px}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:flex-end;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--bg2);border-radius:20px 20px 0 0;border:0.5px solid var(--border2);padding:20px 20px 36px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:4px;margin:0 auto 20px}
+.modal h3{font-size:17px;font-weight:600;margin-bottom:16px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--txt2);margin-bottom:5px;font-weight:500}
+.field input,.field textarea,.field select{width:100%;padding:10px 12px;font-size:15px;border-radius:var(--radius-sm);border:0.5px solid var(--border2);background:var(--bg3);color:var(--txt);font-family:inherit;outline:none;-webkit-appearance:none;appearance:none}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:rgba(255,255,255,0.3)}
+.field textarea{resize:vertical;min-height:72px}
+.field select option{background:var(--bg3)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-actions{display:flex;gap:8px;margin-top:20px}
+.btn-save{flex:1;padding:12px;background:var(--txt);color:var(--bg);border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn-save:active{opacity:0.8}
+.btn-cancel{padding:12px 18px;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius-sm);font-size:15px;cursor:pointer;color:var(--txt2)}
+
+/* INSTALL BANNER */
+.install-banner{margin:12px 20px 0;background:var(--blue-bg);border:0.5px solid rgba(74,158,221,0.3);border-radius:var(--radius);padding:12px 14px;display:none;align-items:center;gap:10px}
+.install-banner.show{display:flex}
+.install-banner p{flex:1;font-size:12px;color:var(--blue);line-height:1.4}
+.install-banner button{background:var(--blue);color:#fff;border:none;border-radius:var(--radius-xs);padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center}
+.stat-num{font-size:22px;font-weight:700}
+.stat-lbl{font-size:11px;color:var(--txt2);margin-top:2px}
+.stat-num.red{color:var(--red)}
+.stat-num.amber{color:var(--amber)}
+.stat-num.green{color:var(--green)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Minha Agenda</h1>
+    <div class="date" id="todayLabel"></div>
+  </div>
+  <button class="icon-btn" onclick="openModal()" aria-label="Nova tarefa">＋</button>
+</div>
+
+<div class="install-banner" id="installBanner">
+  <p>📲 Instale como app na sua tela inicial!</p>
+  <button onclick="installApp()">Instalar</button>
+</div>
+
+<div class="alert-banner" id="alertBanner">
+  <div class="alert-title">
+    <span>⚠️</span> Atenção — tarefas próximas
+    <span class="alert-dismiss" onclick="dismissAlert()">✕</span>
+  </div>
+  <div id="alertList"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('tarefas',this)">✓ Tarefas</button>
+  <button class="tab" onclick="switchTab('calendario',this)">📅 Calendário</button>
+  <button class="tab" onclick="switchTab('resumo',this)">📊 Resumo</button>
+</div>
+
+<!-- TAREFAS -->
+<div class="panel active" id="panel-tarefas">
+  <div class="filters">
+    <button class="chip active" onclick="setFilter('todas',this)">Todas</button>
+    <button class="chip" onclick="setFilter('hoje',this)">Hoje</button>
+    <button class="chip" onclick="setFilter('amanha',this)">Amanhã</button>
+    <button class="chip" onclick="setFilter('semana',this)">Esta semana</button>
+    <button class="chip" onclick="setFilter('pendentes',this)">Pendentes</button>
+    <button class="chip" onclick="setFilter('concluidas',this)">Concluídas</button>
+  </div>
+  <button class="add-btn" onclick="openModal()">＋ Adicionar tarefa</button>
+  <div id="taskList"></div>
+</div>
+
+<!-- CALENDÁRIO -->
+<div class="panel" id="panel-calendario">
+  <div class="cal-header">
+    <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+    <h3 id="calTitle"></h3>
+    <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
+  <div class="day-preview" id="dayPreview"></div>
+</div>
+
+<!-- RESUMO -->
+<div class="panel" id="panel-resumo">
+  <div class="section-lbl">Visão geral</div>
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="section-lbl" style="margin-top:24px">Urgentes & Atrasadas</div>
+  <div id="urgentList"></div>
+
+  <div class="section-lbl" style="margin-top:24px">Próximos 7 dias</div>
+  <div id="upcomingList"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="modalTitle">Nova tarefa</h3>
+    <div class="field">
+      <label>Título *</label>
+      <input type="text" id="fTitle" placeholder="O que precisa fazer?" autocomplete="off"/>
+    </div>
+    <div class="field">
+      <label>Notas</label>
+      <textarea id="fNotes" placeholder="Detalhes, links, observações..."></textarea>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label>Data *</label>
+        <input type="date" id="fDate"/>
+      </div>
+      <div class="field">
+        <label>Hora</label>
+        <input type="time" id="fTime"/>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label>Prioridade</label>
+        <select id="fPriority">
+          <option value="baixa">🟢 Baixa</option>
+          <option value="media" selected>🔵 Média</option>
+          <option value="alta">🟡 Alta</option>
+          <option value="urgente">🔴 Urgente</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Alertar antes</label>
+        <select id="fAlert">
+          <option value="0">No dia</option>
+          <option value="1" selected>1 dia antes</option>
+          <option value="2">2 dias antes</option>
+          <option value="3">3 dias antes</option>
+          <option value="7">1 semana antes</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveTask()">Salvar tarefa</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'agenda_tasks_v3';
+let tasks = [];
+let editId = null;
+let currentFilter = 'todas';
+let calYear, calMonth, selectedDate;
+let alertDismissed = false;
+let deferredPrompt = null;
+
+function loadTasks(){
+  try{ tasks = JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); }
+  catch(e){ tasks = []; }
+}
+function saveTasks(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+function genId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function addDays(ds,n){
+  const d = new Date(ds+'T12:00:00');
+  d.setDate(d.getDate()+n);
+  return d.toISOString().slice(0,10);
+}
+function fmtDate(ds){
+  if(!ds) return '';
+  const [y,m,d] = ds.split('-');
+  return `${d}/${m}/${y}`;
+}
+function weekEnd(){
+  const d = new Date();
+  d.setDate(d.getDate() + (6 - d.getDay()));
+  return d.toISOString().slice(0,10);
+}
+function pOrder(p){ return {urgente:0,alta:1,media:2,baixa:3}[p]??2; }
+function pLabel(p){ return {urgente:'Urgente',alta:'Alta',media:'Média',baixa:'Baixa'}[p]??p; }
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ---- TODAY LABEL ----
+(function(){
+  const n = new Date();
+  const wk = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+  const mo = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  document.getElementById('todayLabel').textContent = `${wk[n.getDay()]}, ${n.getDate()} de ${mo[n.getMonth()]} de ${n.getFullYear()}`;
+})();
+
+// ---- INSTALL PWA ----
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+function installApp(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; document.getElementById('installBanner').classList.remove('show'); });
+  }
+}
+
+// ---- TABS ----
+function switchTab(id, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+  if(id==='calendario') renderCal();
+  if(id==='resumo') renderResumo();
+}
+
+// ---- FILTERS ----
+function setFilter(f, btn){
+  currentFilter = f;
+  document.querySelectorAll('.chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+// ---- ALERTS ----
+function checkAlerts(){
+  if(alertDismissed) return;
+  const t = today();
+  const overdue = tasks.filter(tk => !tk.done && tk.date < t);
+  const upcoming = tasks.filter(tk => {
+    if(tk.done || tk.date < t) return false;
+    const alertDay = addDays(tk.date, -parseInt(tk.alertBefore||1));
+    return t >= alertDay && tk.date >= t;
+  });
+  const all = [...overdue, ...upcoming].sort((a,b)=>{
+    if(a.date!==b.date) return a.date<b.date?-1:1;
+    return pOrder(a.priority)-pOrder(b.priority);
+  });
+  const banner = document.getElementById('alertBanner');
+  const list = document.getElementById('alertList');
+  if(!all.length){ banner.classList.remove('show'); return; }
+  banner.classList.add('show');
+  const t2 = today(); const tom = addDays(t2,1);
+  list.innerHTML = all.map(tk=>{
+    const ov = tk.date < t2;
+    const ds = ov ? `Atrasada (${fmtDate(tk.date)})` : tk.date===t2?'Hoje':tk.date===tom?'Amanhã':fmtDate(tk.date);
+    return `<div class="alert-item"><span>•</span><strong>${esc(tk.title)}</strong> — ${ds} · ${pLabel(tk.priority)}</div>`;
+  }).join('');
+}
+function dismissAlert(){
+  alertDismissed = true;
+  document.getElementById('alertBanner').classList.remove('show');
+}
+
+// ---- TASK LIST ----
+function getFiltered(){
+  const t = today(); const tom = addDays(t,1); const we = weekEnd();
+  return tasks.filter(tk=>{
+    if(currentFilter==='hoje') return tk.date===t;
+    if(currentFilter==='amanha') return tk.date===tom;
+    if(currentFilter==='semana') return tk.date>=t && tk.date<=we;
+    if(currentFilter==='pendentes') return !tk.done;
+    if(currentFilter==='concluidas') return tk.done;
+    return true;
+  }).sort((a,b)=>{
+    if(a.done!==b.done) return a.done?1:-1;
+    if(a.date!==b.date) return a.date<b.date?-1:1;
+    return pOrder(a.priority)-pOrder(b.priority);
+  });
+}
+
+function renderTasks(){
+  const list = document.getElementById('taskList');
+  const filtered = getFiltered();
+  if(!filtered.length){
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><p>Nenhuma tarefa aqui</p></div>`;
+    return;
+  }
+  const t = today(); const tom = addDays(t,1);
+  list.innerHTML = filtered.map(tk=>{
+    const overdue = !tk.done && tk.date < t;
+    const alertDay = addDays(tk.date, -parseInt(tk.alertBefore||1));
+    const warn = !tk.done && !overdue && t >= alertDay;
+    let extra = overdue?' overdue':warn?' warn':'';
+    const ds = overdue?`Atrasada`:tk.date===t?'Hoje':tk.date===tom?'Amanhã':fmtDate(tk.date);
+    const time = tk.time ? ` ${tk.time}` : '';
+    return `<div class="task-card${extra}${tk.done?' done':''}">
+      <div class="check${tk.done?' checked':''}" onclick="toggleDone('${tk.id}')"></div>
+      <div class="task-body">
+        <div class="task-title">${esc(tk.title)}</div>
+        <div class="task-meta">
+          <span class="badge badge-date">${ds}${time}</span>
+          <span class="badge badge-${tk.priority}">${pLabel(tk.priority)}</span>
+          ${overdue?'<span class="badge badge-overdue">Atrasada</span>':''}
+        </div>
+        ${tk.notes?`<div class="task-note">${esc(tk.notes)}</div>`:''}
+      </div>
+      <div class="task-actions">
+        <button class="act-btn" onclick="openModal('${tk.id}')" aria-label="Editar">✎</button>
+        <button class="act-btn del" onclick="deleteTask('${tk.id}')" aria-label="Excluir">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDone(id){
+  const tk = tasks.find(t=>t.id===id);
+  if(tk){ tk.done=!tk.done; saveTasks(); renderTasks(); checkAlerts(); renderCal(); }
+}
+function deleteTask(id){
+  if(!confirm('Excluir esta tarefa?')) return;
+  tasks = tasks.filter(t=>t.id!==id);
+  saveTasks(); renderTasks(); checkAlerts(); renderCal();
+}
+
+// ---- MODAL ----
+function openModal(id){
+  editId = id||null;
+  document.getElementById('modalTitle').textContent = id ? 'Editar tarefa' : 'Nova tarefa';
+  if(id){
+    const tk = tasks.find(t=>t.id===id);
+    if(tk){
+      document.getElementById('fTitle').value = tk.title||'';
+      document.getElementById('fNotes').value = tk.notes||'';
+      document.getElementById('fDate').value = tk.date||'';
+      document.getElementById('fTime').value = tk.time||'';
+      document.getElementById('fPriority').value = tk.priority||'media';
+      document.getElementById('fAlert').value = String(tk.alertBefore??1);
+    }
+  } else {
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fNotes').value = '';
+    document.getElementById('fDate').value = today();
+    document.getElementById('fTime').value = '';
+    document.getElementById('fPriority').value = 'media';
+    document.getElementById('fAlert').value = '1';
+  }
+  document.getElementById('modalBg').classList.add('show');
+  setTimeout(()=>document.getElementById('fTitle').focus(), 150);
+}
+function closeModal(){
+  document.getElementById('modalBg').classList.remove('show');
+  editId = null;
+}
+document.getElementById('modalBg').addEventListener('click', function(e){
+  if(e.target===this) closeModal();
+});
+
+function saveTask(){
+  const title = document.getElementById('fTitle').value.trim();
+  const date = document.getElementById('fDate').value;
+  if(!title||!date){ alert('Preencha o título e a data!'); return; }
+  const data = {
+    id: editId || genId(),
+    title,
+    notes: document.getElementById('fNotes').value.trim(),
+    date,
+    time: document.getElementById('fTime').value,
+    priority: document.getElementById('fPriority').value,
+    alertBefore: parseInt(document.getElementById('fAlert').value),
+    done: false,
+    createdAt: Date.now()
+  };
+  if(editId){
+    const i = tasks.findIndex(t=>t.id===editId);
+    if(i>=0){ data.done=tasks[i].done; data.createdAt=tasks[i].createdAt; tasks[i]=data; }
+  } else {
+    tasks.push(data);
+  }
+  saveTasks(); renderTasks(); checkAlerts(); renderCal(); closeModal();
+}
+
+// ---- CALENDAR ----
+function renderCal(){
+  const now = new Date();
+  if(calYear===undefined){ calYear=now.getFullYear(); calMonth=now.getMonth(); }
+  if(selectedDate===undefined) selectedDate=today();
+  const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  document.getElementById('calTitle').textContent = `${months[calMonth]} ${calYear}`;
+  const first = new Date(calYear, calMonth, 1);
+  const last = new Date(calYear, calMonth+1, 0);
+  const byDate = {};
+  tasks.forEach(tk=>{ if(!tk.done){ byDate[tk.date]=byDate[tk.date]||[]; byDate[tk.date].push(tk); }});
+  const days = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  let html = days.map(d=>`<div class="cal-day-lbl">${d}</div>`).join('');
+  const startDow = first.getDay();
+  const prev = new Date(calYear, calMonth, 0);
+  for(let i=0;i<startDow;i++){
+    html += `<div class="cal-day other-month"><span class="cal-num">${prev.getDate()-startDow+1+i}</span></div>`;
+  }
+  const t = today();
+  for(let d=1;d<=last.getDate();d++){
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = ds===t;
+    const isSel = ds===selectedDate;
+    const tks = byDate[ds]||[];
+    const dots = [...new Set(tks.map(tk=>tk.priority))].map(p=>`<div class="dot dot-${p}"></div>`).join('');
+    html += `<div class="cal-day${isToday?' today':''}${isSel?' selected':''}" onclick="selectDay('${ds}')">
+      <span class="cal-num">${d}</span>
+      ${dots?`<div class="cal-dots">${dots}</div>`:''}
+    </div>`;
+  }
+  const rem = (7-(startDow+last.getDate())%7)%7;
+  for(let i=1;i<=rem;i++) html+=`<div class="cal-day other-month"><span class="cal-num">${i}</span></div>`;
+  document.getElementById('calGrid').innerHTML = html;
+  renderDayPreview();
+}
+function changeMonth(d){ calMonth+=d; if(calMonth<0){calMonth=11;calYear--;} if(calMonth>11){calMonth=0;calYear++;} renderCal(); }
+function selectDay(ds){ selectedDate=ds; renderCal(); }
+function renderDayPreview(){
+  const container = document.getElementById('dayPreview');
+  const tks = tasks.filter(tk=>tk.date===selectedDate).sort((a,b)=>pOrder(a.priority)-pOrder(b.priority));
+  const [y,m,d] = selectedDate.split('-');
+  container.innerHTML = `<h4>${d}/${m}/${y}</h4>`;
+  if(!tks.length){ container.innerHTML+=`<div class="empty" style="padding:20px"><div class="empty-icon">☕</div><p>Nenhuma tarefa</p></div>`; return; }
+  container.innerHTML += tks.map(tk=>`<div class="task-card${tk.done?' done':''}">
+    <div class="check${tk.done?' checked':''}" onclick="toggleDone('${tk.id}')"></div>
+    <div class="task-body">
+      <div class="task-title">${esc(tk.title)}</div>
+      <div class="task-meta">
+        ${tk.time?`<span class="badge badge-date">${tk.time}</span>`:''}
+        <span class="badge badge-${tk.priority}">${pLabel(tk.priority)}</span>
+      </div>
+    </div>
+    <div class="task-actions">
+      <button class="act-btn" onclick="openModal('${tk.id}')">✎</button>
+      <button class="act-btn del" onclick="deleteTask('${tk.id}')">✕</button>
+    </div>
+  </div>`).join('');
+}
+
+// ---- RESUMO ----
+function renderResumo(){
+  const t = today();
+  const total = tasks.filter(tk=>!tk.done).length;
+  const overdue = tasks.filter(tk=>!tk.done && tk.date < t).length;
+  const done = tasks.filter(tk=>tk.done).length;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="stat-num amber">${total}</div><div class="stat-lbl">Pendentes</div></div>
+    <div class="stat-card"><div class="stat-num red">${overdue}</div><div class="stat-lbl">Atrasadas</div></div>
+    <div class="stat-card"><div class="stat-num green">${done}</div><div class="stat-lbl">Concluídas</div></div>`;
+
+  const urgent = tasks.filter(tk=>!tk.done && (tk.priority==='urgente'||tk.date<t))
+    .sort((a,b)=>{ if(a.date!==b.date) return a.date<b.date?-1:1; return pOrder(a.priority)-pOrder(b.priority); })
+    .slice(0,5);
+  const uList = document.getElementById('urgentList');
+  uList.innerHTML = urgent.length ? urgent.map(tk=>{
+    const ov = tk.date<t;
+    return `<div class="task-card${ov?' overdue':''}">
+      <div class="check" onclick="toggleDone('${tk.id}')"></div>
+      <div class="task-body">
+        <div class="task-title">${esc(tk.title)}</div>
+        <div class="task-meta"><span class="badge badge-date">${fmtDate(tk.date)}</span><span class="badge badge-${tk.priority}">${pLabel(tk.priority)}</span></div>
+      </div>
+      <div class="task-actions"><button class="act-btn" onclick="openModal('${tk.id}')">✎</button></div>
+    </div>`;
+  }).join('') : `<div class="empty"><div class="empty-icon">✅</div><p>Nenhuma urgência</p></div>`;
+
+  const in7 = addDays(t,7);
+  const upcoming = tasks.filter(tk=>!tk.done && tk.date>=t && tk.date<=in7)
+    .sort((a,b)=>a.date<b.date?-1:1).slice(0,8);
+  const upList = document.getElementById('upcomingList');
+  upList.innerHTML = upcoming.length ? upcoming.map(tk=>`<div class="task-card">
+    <div class="check" onclick="toggleDone('${tk.id}')"></div>
+    <div class="task-body">
+      <div class="task-title">${esc(tk.title)}</div>
+      <div class="task-meta"><span class="badge badge-date">${fmtDate(tk.date)}</span><span class="badge badge-${tk.priority}">${pLabel(tk.priority)}</span></div>
+    </div>
+    <div class="task-actions"><button class="act-btn" onclick="openModal('${tk.id}')">✎</button></div>
+  </div>`).join('') : `<div class="empty"><div class="empty-icon">📅</div><p>Nada nos próximos 7 dias</p></div>`;
+}
+
+// ---- INIT ----
+loadTasks();
+renderTasks();
+checkAlerts();
+</script>
+<script>if("serviceWorker" in navigator){ navigator.serviceWorker.register("/sw.js").catch(()=>{}); }</script>
+</body>
+</html>
